@@ -35,7 +35,7 @@ switch $option
         end
         echo "Searching for package '$package'..."
 
-        set packages (string split \n -- (dnf repoquery --available --qf '%(name)' "*$package*" | string collect))
+        set packages (dnf repoquery --available --qf '%{name}\n' "*$package*" | sort -u)
         set packages (printf '%s\n' $packages | sort -u)
 
         if test (count $packages) -eq 0
@@ -49,7 +49,7 @@ switch $option
         echo "Found packages:"
 
         for i in (seq (count $packages))
-            echo "$i. $packages[$i]"
+            printf '%d. %s\n' $i "$packages[$i]"
         end
         read -P "Select a package to install (or 'q' to cancel): " selection
         if test "$selection" = "q"
@@ -68,6 +68,7 @@ switch $option
 
         echo "Installing package '$packages[$selection]'..."
         sudo dnf install "$packages[$selection]"
+        echo ""
         read -P "Press Enter to continue..."
     case 2
         read -P "Search for an installed package to remove: " package
@@ -76,8 +77,103 @@ switch $option
             sleep 3
             continue
         end
+        echo "Searching for installed package '$package'..."
+        set result (dnf repoquery --installed --qf '%{name}\n' "*$package*" | sort -u)
+        if test -z "$result"
+            echo "No installed packages found for '$package'"
+                sleep 3
+            continue
+            end
+            clear
+            echo "Installed packages found for '$package':"
+            for i in (seq (count $result))
+                printf '%d. %s\n' $i "$result[$i]"
+            end
 
+            read -P "Enter the number of the package to remove (or 'q' to cancel): " remove
+            if test -z "$remove"
+                echo "No number entered"
+                sleep 3
+                continue
+            end
+            if test "$remove" = "q"
+                continue
+            end
 
-end
+            if not string match -rq '^[0-9]+$' -- "$remove"
+                echo "Invalid selection"
+                sleep 3
+                continue
+            end
+
+            if test "$remove" -lt 1; or test "$remove" -gt (count $result)
+                echo "Invalid selection"
+                sleep 3
+                continue
+            end
+            sudo dnf remove "$result[$remove]"
+            sleep 3
+        echo ""
+        read -P "Press enter to continue..."
+    case 3
+        sudo dnf upgrade --refresh
+        echo ""
+        read -P "Press enter to continue..."
+    case 4
+        read -P "Search for an installed package to upgrade: " package
+        if test -z "$package"
+            echo "No package entered"
+            sleep 3
+            continue
+        end
+        echo "Searching for installed package '$package'..."
+        set result (dnf repoquery --installed --qf '%{name}\n' "*$package*" | sort -u)
+        if test -z "$result"
+            echo "No installed packages found for '$package'"
+            sleep 3
+            continue
+        end
+        clear
+        echo "Installed packages found for '$package':"
+        for i in (seq (count $result))
+            printf '%d. %s\n' $i "$result[$i]"
+        end
+        
+        read -P "Enter the number of the package to upgrade (or 'q' to cancel): " upgrade
+        if test -z "$upgrade"
+            echo "No number entered"
+            sleep 3
+            continue
+        end
+        if test "$upgrade" = "q"
+            continue
+        end
+        if not string match -rq '^[0-9]+$' -- "$upgrade"
+            echo "Invalid selection"
+            sleep 3
+            continue
+        end
+        if test "$upgrade" -lt 1; or test "$upgrade" -gt (count $result)
+            echo "Invalid selection"
+            sleep 3
+            continue
+        end
+        sudo dnf upgrade "$result[$upgrade]"
+        echo ""
+        read -P "Press enter to continue..."
+    case 5
+        dnf list --installed
+        echo ""
+        read -P "Press enter to continue..."
+    case 6
+        sudo dnf autoremove
+        echo ""
+        read -P "Press enter to continue..."
+    case 7
+        sudo dnf clean all
+        echo ""
+        read -P "Press enter to continue..."
+    case q
+        exit
 end
 end
