@@ -5,6 +5,38 @@ if not type -q dnf
     exit
 end
 
+function install
+    set dir (dirname (status -f))
+    set idir "/usr/local/bin"
+    set ipath "/usr/local/bin/fpmf"
+
+    if not test -d $idir
+        sudo mkdir -p $idir
+    end
+
+    sudo cp $dir/fpmf.fish $ipath
+    sudo chmod +x $ipath
+end
+
+switch "$argv[1]"
+    case "--help" "-h"
+        echo "Normal usage: fish fpmf.fish or fpmf if you installed it"
+        echo ""
+        echo "Options:"
+        echo "  --help, -h: Show this help message (fish fpmf.fish --help)"
+        echo "  --install, -i: Install fpmf to /usr/local/bin (fish fpmf.fish --install)"
+        exit
+    case "--install" "-i"
+        install
+        exit
+    case ""
+    case "*"
+        echo "Unknown option: $argv[1]"
+        echo "Use --help or -h for help"
+        exit
+end
+
+
 while true
 clear
 echo "FPMF - Fish Package Manager for fedora"
@@ -65,6 +97,16 @@ switch $option
             sleep 3
             continue
         end
+
+        # set which (which $packages[$selection])
+        # if test -n "$which"
+        #     echo "Package '$packages[$selection]' is already installed."
+        #     sleep 3
+        #     continue
+        # end
+
+        # if type -q '$packages[$selection]'
+        #     echo "Package '$package
 
         echo "Installing package '$packages[$selection]'..."
         sudo dnf install "$packages[$selection]"
@@ -175,5 +217,10 @@ switch $option
         read -P "Press enter to continue..."
     case q
         exit
+    case Q
+        exit
+    case '*'
+        echo "Invalid option."
+        sleep 3
 end
 end
